@@ -29,14 +29,26 @@ func ImportLists(client *github.Client, lists []github.StarList, opts Options) e
 
 	for _, list := range lists {
 		targetName := opts.Prefix + list.Name
-		fmt.Printf("\nProcessing list: %s (%d repositories)\n", targetName, len(list.Repos))
 
 		if opts.DryRun {
+			fmt.Printf("\n[DRY-RUN] Would star & add the following repos into %s (%d repositories):\n", targetName, len(list.Repos))
 			for _, repo := range list.Repos {
-				fmt.Printf("  [DRY-RUN] Would star & add %s -> %s\n", repo.NameWithOwner, targetName)
+				fmt.Printf("  • %s\n", repo.NameWithOwner)
 			}
 			continue
 		}
+
+		fmt.Printf("\nProcessing list: %s (%d repositories)\n", targetName, len(list.Repos))
+
+		if opts.DryRun {
+			fmt.Printf("\n[DRY-RUN] Would star & add the following repos into %s (%d repositories):\n", targetName, len(list.Repos))
+			for _, repo := range list.Repos {
+				fmt.Printf("  • %s\n", repo.NameWithOwner)
+			}
+			continue
+		}
+
+		fmt.Printf("\nProcessing list: %s (%d repositories)\n", targetName, len(list.Repos))
 
 		// Reuse existing list if one with the same name exists; otherwise create a new one
 		destList, exists := existing[targetName]

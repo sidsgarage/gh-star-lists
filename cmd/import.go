@@ -18,7 +18,7 @@ var (
 )
 
 var importCmd = &cobra.Command{
-	Use:   "import <username-or-list-url>",
+	Use:   "gh star-lists import <username-or-list-url>",
 	Short: "Import Star Lists from a GitHub user or a specific Star List URL",
 	Args:  cobra.MinimumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {

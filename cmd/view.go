@@ -9,7 +9,7 @@ import (
 )
 
 var viewCmd = &cobra.Command{
-	Use:   "view <username>",
+	Use:   "gh star-lists view <username>",
 	Short: "Preview a user's public Star Lists and repository counts",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
