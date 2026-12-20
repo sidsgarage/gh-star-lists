@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
+	"unicode"
 
 	"github.com/charmbracelet/huh"
 	"github.com/sidsgarage/gh-star-lists/internal/github"
@@ -81,6 +83,17 @@ var importCmd = &cobra.Command{
 	},
 }
 
+// stripEmojis removes wide emoji characters that cause line-wrapping glitches in legacy Windows cmd.exe.
+func stripEmojis(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r <= unicode.MaxASCII {
+			b.WriteRune(r)
+		}
+	}
+	return strings.TrimSpace(b.String())
+}
+
 func promptListSelection(username string, lists []github.StarList) ([]github.StarList, error) {
 	const selectAllKey = "__SELECT_ALL__"
 	var chosen []string
@@ -91,22 +104,32 @@ func promptListSelection(username string, lists []github.StarList) ([]github.Sta
 	}
 
 	options := []huh.Option[string]{
-		huh.NewOption(fmt.Sprintf("★ Select All (%d lists, %d repos)", len(lists), totalRepos), selectAllKey),
+		huh.NewOption(fmt.Sprintf("* Select All (%d lists, %d repos)", len(lists), totalRepos), selectAllKey),
 	}
 
 	listMap := make(map[string]github.StarList)
 	for _, l := range lists {
-		label := fmt.Sprintf("%s (%d repos)", l.Name, len(l.Repos))
+		cleanName := stripEmojis(l.Name)
+		if cleanName == "" {
+			cleanName = l.Slug
+		}
+		label := fmt.Sprintf("%s (%d repos)", cleanName, len(l.Repos))
 		options = append(options, huh.NewOption(label, l.ID))
 		listMap[l.ID] = l
+	}
+
+	height := len(options) + 2
+	if height > 18 {
+		height = 18
 	}
 
 	form := huh.NewForm(
 		huh.NewGroup(
 			huh.NewMultiSelect[string]().
 				Title(fmt.Sprintf("Select Star Lists from @%s to import", username)).
-				Description("Use ↑/↓ arrows to move, Space to toggle, Enter to confirm").
+				Description("Use Up/Down arrows to move, Space to toggle, Enter to confirm").
 				Options(options...).
+				Height(height).
 				Value(&chosen),
 		),
 	)
@@ -114,6 +137,7 @@ func promptListSelection(username string, lists []github.StarList) ([]github.Sta
 	if err := form.Run(); err != nil {
 		return nil, err
 	}
+
 	if len(chosen) == 0 {
 		fmt.Println("No lists checked. Tip: press Spacebar to toggle a list, then Enter to confirm.")
 		return nil, nil
